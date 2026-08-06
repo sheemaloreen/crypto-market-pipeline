@@ -1,0 +1,36 @@
+name: Daily Crypto Data Fetch
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  fetch-and-load:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Rebuild wallet from secret
+        run: |
+          echo "${{ secrets.ORACLE_WALLET_B64 }}" | base64 --decode > wallet.zip
+          unzip -o wallet.zip -d oracle_wallet
+
+      - name: Run data pipeline
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          ORACLE_USER: ${{ secrets.ORACLE_USER }}
+          ORACLE_PASSWORD: ${{ secrets.ORACLE_PASSWORD }}
+          ORACLE_WALLET_PASSWORD: ${{ secrets.ORACLE_WALLET_PASSWORD }}
+          ORACLE_DSN: ${{ secrets.ORACLE_DSN }}
+        run: python fetch_data.py
