@@ -1,0 +1,8 @@
+
+venv/
+.env
+oracle_wallet/
+wallet.zip
+data/
+__pycache__/
+*.pyc
