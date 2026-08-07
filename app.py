@@ -94,6 +94,12 @@ st.caption(
     "Live data pulled daily via an automated pipeline — CoinGecko API → Oracle Autonomous DB → Streamlit"
 )
 
+if df["SNAPSHOT_DATE"].nunique() < 7:
+    st.info(
+        f"📅 Currently tracking {df['SNAPSHOT_DATE'].nunique()} day(s) of data — "
+        "trends will become more visible as the automated pipeline collects more history."
+    )
+
 latest_date = df["SNAPSHOT_DATE"].max()
 
 latest = df[df["SNAPSHOT_DATE"] == latest_date]
@@ -114,17 +120,27 @@ selected_coins = st.multiselect(
 
 filtered = df[df["NAME"].isin(selected_coins)]
 
-st.subheader("Price Trend Over Time")
+st.subheader("Price Trend Over Time (% change from first recorded day)")
 
-fig = px.line(
-    filtered,
-    x="SNAPSHOT_DATE",
-    y="CURRENT_PRICE",
-    color="NAME",
-    markers=True
+# Normalize each coin's price to % change from its own first snapshot —
+# puts wildly different-priced coins (e.g. Bitcoin vs. a $0.50 coin) on the same scale
+trend_df = filtered.sort_values("SNAPSHOT_DATE").copy()
+trend_df["PCT_CHANGE"] = (
+    trend_df.groupby("NAME")["CURRENT_PRICE"]
+    .transform(lambda x: (x / x.iloc[0] - 1) * 100)
 )
 
-st.plotly_chart(fig, use_container_width=True)
+fig = px.line(
+    trend_df,
+    x="SNAPSHOT_DATE",
+    y="PCT_CHANGE",
+    color="NAME",
+    markers=True,
+    labels={"PCT_CHANGE": "% Change", "SNAPSHOT_DATE": "Date"}
+)
+fig.update_layout(yaxis_ticksuffix="%")
+
+st.plotly_chart(fig, width="stretch")
 
 st.subheader(f"Latest Snapshot — {latest_date}")
 
