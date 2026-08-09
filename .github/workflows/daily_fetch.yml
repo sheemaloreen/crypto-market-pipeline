@@ -1,11 +1,5 @@
 name: Daily Crypto Data Fetch
-name: Daily Crypto Data Fetch
-   # schedule re-registered
-   on:
-     schedule:
-       - cron: '0 6 * * *'
-     workflow_dispatch:
-
+# schedule re-registered
 on:
   schedule:
     - cron: '0 6 * * *'
